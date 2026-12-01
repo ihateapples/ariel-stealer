@@ -33,7 +33,7 @@ std::vector<fs::path> users() {
     if (!fs::exists(root, error)) return result;
     for (fs::directory_iterator it(root, error), end; it != end; it.increment(error)) {
         if (error) break;
-        const std::string name = util::lower(it->path().filename().string());
+        const std::string name = util::lower(util::narrow_path(it->path().filename()));
         if (name == "public" || name == "default" || name == "default user" ||
             name == "all users")
             continue;
@@ -226,7 +226,7 @@ std::vector<archive::entry> games() {
         for (const auto& item : kGameFiles)
             add_file(out, user / fs::path(item.second),
                      "games/" + owner + "/" + item.first + "/" +
-                         fs::path(item.second).filename().string());
+                         util::narrow_path(fs::path(item.second).filename()));
         for (const auto& item : kGameDirs)
             add_tree(out, user / fs::path(item.second),
                      "games/" + owner + "/" + item.first);
@@ -270,7 +270,7 @@ std::vector<archive::entry> common_files() {
                     continue;
                 }
                 if (!fs::is_regular_file(status)) continue;
-                const std::string name = util::lower(it->path().filename().string());
+                const std::string name = util::lower(util::narrow_path(it->path().filename()));
                 if (fs::file_size(it->path(), error) > 2u * 1024u * 1024u || error) continue;
                 bool wanted = false;
                 for (const auto& keyword : kFileKeywords) {
@@ -288,7 +288,7 @@ std::vector<archive::entry> common_files() {
                 if (!wanted) continue;
                 add_file(out, it->path(),
                          "commonfiles/" + owner + "/" +
-                             unique_name(it->path().filename().string(), used));
+                             unique_name(util::narrow_path(it->path().filename()), used));
             }
         }
     }
@@ -319,7 +319,7 @@ std::vector<archive::entry> wallets() {
                  end;
                  it != end; it.increment(error)) {
                 if (error) break;
-                const std::string name = it->path().filename().string();
+                const std::string name = util::narrow_path(it->path().filename());
                 const auto status = it->symlink_status(error);
                 if (error || fs::is_symlink(status)) continue;
                 if (!fs::is_directory(status) || name == "Default" ||

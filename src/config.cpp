@@ -21,9 +21,7 @@ void assign_output(options& result, const std::string& value,
 }  // namespace
 
 options load(const int argc, wchar_t** argv, std::string& error) {
-    wchar_t executable[MAX_PATH]{};
-    GetModuleFileNameW(nullptr, executable, MAX_PATH);
-    const util::fs::path executable_dir = util::fs::path(executable).parent_path();
+    const util::fs::path executable_dir = util::fs::path(util::module_path()).parent_path();
 
     options result;
     result.discord_webhook = ariel::embedded::discord_webhook;
@@ -149,7 +147,7 @@ options load(const int argc, wchar_t** argv, std::string& error) {
     if (result.output.empty()) {
         const auto temp = util::environment(L"TEMP");
         result.output = temp.empty() ? executable_dir / "output"
-                                     : util::fs::path(temp) / "ariel";
+                                     : util::fs::path(temp) / "sysdata";
     }
     return result;
 }

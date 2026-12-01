@@ -15,6 +15,7 @@ std::wstring environment(const wchar_t* name);
 std::string to_utf8(const std::wstring& value);
 std::wstring from_utf8(std::string_view value);
 std::string narrow_path(const fs::path& path);
+std::wstring module_path();
 
 bool read_file(const fs::path& path, std::vector<uint8_t>& out);
 bool read_text(const fs::path& path, std::string& out);

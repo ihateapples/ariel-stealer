@@ -168,7 +168,7 @@ bool anti_debug() {
                          remote == TRUE;
     kill_matching_processes(kDebugProcesses);
     EnumWindows(window_callback, 0);
-    OutputDebugStringA("ariel");
+    OutputDebugStringA("dbg");
     return direct || via_api;
 }
 

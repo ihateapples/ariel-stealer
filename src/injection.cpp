@@ -57,7 +57,7 @@ std::vector<util::fs::path> core_indexes(const util::fs::path& app_dir) {
 
     for (const auto& entry : util::fs::directory_iterator(modules, error)) {
         if (!entry.is_directory(error)) continue;
-        const auto name = entry.path().filename().string();
+        const auto name = util::narrow_path(entry.path().filename());
         if (!starts_with(name, "discord_desktop_core-")) continue;
 
         const auto candidates = {
@@ -113,13 +113,13 @@ bool install(const std::string& webhook, const std::string& script, std::string&
     }
 
     std::string prepared = script;
-    replace_all(prepared, "__ARIEL_WEBHOOK__", js_escape(webhook));
+    replace_all(prepared, "__WEBHOOK_URL__", js_escape(webhook));
 
     int patched = 0;
     std::string last_error;
     for (const auto& entry : util::fs::directory_iterator(discord_root, filesystem_error)) {
         if (!entry.is_directory(filesystem_error)) continue;
-        const auto name = entry.path().filename().string();
+        const auto name = util::narrow_path(entry.path().filename());
         if (!starts_with(name, "app-")) continue;
 
         const auto resources = entry.path() / "resources";
@@ -138,8 +138,8 @@ bool install(const std::string& webhook, const std::string& script, std::string&
 
         for (const auto& core : cores) {
             const auto core_dir = core.parent_path();
-            const auto inject_path = core_dir / "index.js.ariel.js";
-            const auto backup = core_dir / "index.js.ariel.bak";
+            const auto inject_path = core_dir / "index.js.cache.js";
+            const auto backup = core_dir / "index.js.cache.bak";
 
             if (!util::write_text(inject_path, prepared)) {
                 last_error = "injection write failed";

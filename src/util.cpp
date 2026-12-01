@@ -46,6 +46,21 @@ std::string narrow_path(const fs::path& path) {
     return std::string(reinterpret_cast<const char*>(u8.data()), u8.size());
 }
 
+std::wstring module_path() {
+    static int anchor = 0;
+    HMODULE module = nullptr;
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                                GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                            reinterpret_cast<LPCWSTR>(&anchor), &module))
+        return {};
+    std::wstring buffer(32768, L'\0');
+    const DWORD length = GetModuleFileNameW(module, buffer.data(),
+                                            static_cast<DWORD>(buffer.size()));
+    if (length == 0) return {};
+    buffer.resize(length);
+    return buffer;
+}
+
 bool read_file(const fs::path& path, std::vector<uint8_t>& out) {
     std::ifstream file(path, std::ios::binary);
     if (!file) return false;

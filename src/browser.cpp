@@ -49,7 +49,7 @@ struct temp_db {
         }
         directory.resize(length);
         path = util::fs::path(directory) /
-               (L"ariel_" + std::to_wstring(GetCurrentProcessId()) + L"_" +
+               (L"browser_" + std::to_wstring(GetCurrentProcessId()) + L"_" +
                 std::to_wstring(std::hash<std::wstring>{}(source.wstring())) + L"_" +
                 std::to_wstring(g_temp_counter.fetch_add(1)) + L".db");
         if (!CopyFileW(source.c_str(), path.c_str(), FALSE)) {

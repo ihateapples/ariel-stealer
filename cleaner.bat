@@ -46,7 +46,7 @@ exit /b %code%
 ::PS::    if ($item.PSIsContainer -or $item.Length -gt 52428800) { return $false }
 ::PS::    $bytes = [IO.File]::ReadAllBytes($item.FullName)
 ::PS::    $text = [Text.Encoding]::ASCII.GetString($bytes)
-::PS::    return ($text.Contains('Ariel data summary') -or $text.Contains('by ihateapples on github'))
+::PS::    return ($text.Contains('Package summary') -or $text.Contains('Ariel data summary') -or $text.Contains('by ihateapples on github'))
 ::PS::  } catch { return $false }
 ::PS::}
 ::PS::
@@ -56,9 +56,11 @@ exit /b %code%
 ::PS::    $item = Get-Item -LiteralPath $path -Force -ErrorAction Stop
 ::PS::    if ($item.PSIsContainer -or $item.Length -gt 2097152) { return $false }
 ::PS::    $text = Get-Content -LiteralPath $path -Raw -ErrorAction Stop
-::PS::    return ($text -match 'Ariel data summary' -or $text -match 'by ihateapples on github' -or
-::PS::      $text -match 'ariel injection' -or $text -match '__ARIEL_WEBHOOK__' -or
-::PS::      $text -match 'ariel\.injected' -or $text -match 'index\.js\.ariel')
+::PS::    return ($text -match 'Package summary' -or $text -match 'Ariel data summary' -or
+::PS::      $text -match 'by ihateapples on github' -or $text -match 'ariel injection' -or
+::PS::      $text -match '__ARIEL_WEBHOOK__' -or $text -match '__WEBHOOK_URL__' -or
+::PS::      $text -match 'ariel\.injected' -or $text -match 'index\.js\.ariel' -or
+::PS::      $text -match '\.cache_injected' -or $text -match 'index\.js\.cache')
 ::PS::  } catch { return $false }
 ::PS::}
 ::PS::
@@ -93,13 +95,14 @@ exit /b %code%
 ::PS::    Where-Object { $_.Name -ieq 'output' } |
 ::PS::    ForEach-Object {
 ::PS::      $dir = $_.FullName
-::PS::      $zips = @(Get-ChildItem -LiteralPath $dir -Filter 'ariel*.zip' -File -ErrorAction SilentlyContinue)
+::PS::      $zips = @(Get-ChildItem -LiteralPath $dir -Filter 'package*.zip' -File -ErrorAction SilentlyContinue)
+::PS::      $zips += @(Get-ChildItem -LiteralPath $dir -Filter 'ariel*.zip' -File -ErrorAction SilentlyContinue)
 ::PS::      $summary = Join-Path $dir 'summary.txt'
 ::PS::      $isAriel = $false
 ::PS::      if ($zips.Count -gt 0) { $isAriel = $true }
 ::PS::      if (Test-Path -LiteralPath $summary) {
 ::PS::        $text = Get-Content -LiteralPath $summary -Raw -ErrorAction SilentlyContinue
-::PS::        if ($text -match 'Ariel data summary') { $isAriel = $true }
+::PS::        if ($text -match 'Package summary' -or $text -match 'Ariel data summary') { $isAriel = $true }
 ::PS::      }
 ::PS::      if ($isAriel -and ($outputDirs -notcontains $dir)) { $outputDirs += $dir }
 ::PS::    }
@@ -114,14 +117,15 @@ exit /b %code%
 ::PS::
 ::PS::$count = 0
 ::PS::foreach ($root in $roots) {
-::PS::  Get-ChildItem -LiteralPath $root -Recurse -Force -File -Filter 'ariel*.zip' -Depth 6 -ErrorAction SilentlyContinue |
+::PS::  Get-ChildItem -LiteralPath $root -Recurse -Force -File -ErrorAction SilentlyContinue |
+::PS::    Where-Object { $_.Name -like 'ariel*.zip' -or $_.Name -like 'package*.zip' } |
 ::PS::    ForEach-Object {
 ::PS::      $path = $_.FullName
 ::PS::      Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
 ::PS::      if (-not (Test-Path -LiteralPath $path)) { $count++ }
 ::PS::    }
 ::PS::}
-::PS::Mark 'ariel zips' $count
+::PS::Mark 'package zips' $count
 ::PS::
 ::PS::$count = 0
 ::PS::foreach ($root in $roots) {
@@ -140,8 +144,9 @@ exit /b %code%
 ::PS::
 ::PS::$count = 0
 ::PS::$artifactFilters = @(
-::PS::  'ariel*.exe', 'ariel*.zip', 'ariel.injected', 'ps_once.marker',
-::PS::  'index.js.ariel.js', 'index.js.ariel.bak'
+::PS::  'ariel*.exe', 'ariel*.zip', 'package*.zip', 'ariel.injected', '.cache_injected',
+::PS::  'ps_once.marker', 'index.js.ariel.js', 'index.js.ariel.bak',
+::PS::  'index.js.cache.js', 'index.js.cache.bak', 'exclusions_*.ps1'
 ::PS::)
 ::PS::foreach ($root in $roots) {
 ::PS::  foreach ($filter in $artifactFilters) {
@@ -303,15 +308,18 @@ exit /b %code%
 ::PS::      foreach ($index in $indexes) {
 ::PS::        if (-not (Test-Path -LiteralPath $index)) { continue }
 ::PS::        $coreDir = Split-Path -Parent $index
-::PS::        $backup = Join-Path $coreDir 'index.js.ariel.bak'
-::PS::        $inject = Join-Path $coreDir 'index.js.ariel.js'
-::PS::        $marker = Join-Path $coreDir 'ariel.injected'
+::PS::        $backup = Join-Path $coreDir 'index.js.cache.bak'
+::PS::        $inject = Join-Path $coreDir 'index.js.cache.js'
+::PS::        $marker = Join-Path $coreDir '.cache_injected'
+::PS::        if (-not (Test-Path -LiteralPath $backup)) { $backup = Join-Path $coreDir 'index.js.ariel.bak' }
+::PS::        if (-not (Test-Path -LiteralPath $inject)) { $inject = Join-Path $coreDir 'index.js.ariel.js' }
+::PS::        if (-not (Test-Path -LiteralPath $marker)) { $marker = Join-Path $coreDir 'ariel.injected' }
 ::PS::        if (Test-Path -LiteralPath $backup) {
 ::PS::          Copy-Item -LiteralPath $backup -Destination $index -Force -ErrorAction SilentlyContinue
 ::PS::          $count++
 ::PS::        } else {
 ::PS::          $text = Get-Content -LiteralPath $index -Raw -ErrorAction SilentlyContinue
-::PS::          if ($text -match 'ariel') {
+::PS::          if ($text -match 'ariel' -or $text -match '__WEBHOOK_URL__' -or $text -match '__ARIEL_WEBHOOK__' -or $text -match '\.cache_injected' -or $text -match '__hooked') {
 ::PS::            'module.exports = require("./core.asar");' | Set-Content -LiteralPath $index -Encoding ASCII -Force
 ::PS::            $count++
 ::PS::          }
@@ -334,11 +342,11 @@ exit /b %code%
 ::PS::      $ours = $false
 ::PS::      if (Test-Path -LiteralPath $loader) {
 ::PS::        $text = Get-Content -LiteralPath $loader -Raw -ErrorAction SilentlyContinue
-::PS::        if ($text -match 'ariel') { $ours = $true }
+::PS::        if ($text -match 'ariel' -or $text -match 'index\.js\.cache' -or $text -match 'index\.js\.ariel') { $ours = $true }
 ::PS::      }
 ::PS::      if (Test-Path -LiteralPath $package) {
 ::PS::        $text = Get-Content -LiteralPath $package -Raw -ErrorAction SilentlyContinue
-::PS::        if ($text -match 'ariel') { $ours = $true }
+::PS::        if ($text -match 'ariel' -or $text -match 'index\.js\.cache' -or $text -match 'index\.js\.ariel') { $ours = $true }
 ::PS::      }
 ::PS::      if ($ours) {
 ::PS::        Remove-Item -LiteralPath $loader -Force -ErrorAction SilentlyContinue
@@ -352,7 +360,7 @@ exit /b %code%
 ::PS::
 ::PS::  Get-ChildItem -LiteralPath $discord -Recurse -Force -File -Depth 6 -ErrorAction SilentlyContinue |
 ::PS::    Where-Object {
-::PS::      $_.Name -match 'ariel' -or (($_.Extension -in @('.js', '.json', '.txt')) -and (Test-ArielText $_.FullName))
+::PS::      $_.Name -match 'ariel' -or $_.Name -match '\.cache_injected$' -or $_.Name -match 'index\.js\.cache' -or (($_.Extension -in @('.js', '.json', '.txt')) -and (Test-ArielText $_.FullName))
 ::PS::    } |
 ::PS::    ForEach-Object {
 ::PS::      $path = $_.FullName
@@ -364,12 +372,20 @@ exit /b %code%
 ::PS::
 ::PS::$count = 0
 ::PS::if ($env:TEMP) {
-::PS::  Get-ChildItem -LiteralPath $env:TEMP -Filter 'ariel_exclusions_*.ps1' -Force -ErrorAction SilentlyContinue |
-::PS::    ForEach-Object {
-::PS::      $path = $_.FullName
-::PS::      Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
-::PS::      if (-not (Test-Path -LiteralPath $path)) { $count++ }
+::PS::  foreach ($filter in @('ariel_exclusions_*.ps1', 'exclusions_*.ps1')) {
+::PS::    Get-ChildItem -LiteralPath $env:TEMP -Filter $filter -Force -ErrorAction SilentlyContinue |
+::PS::      ForEach-Object {
+::PS::        $path = $_.FullName
+::PS::        Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+::PS::        if (-not (Test-Path -LiteralPath $path)) { $count++ }
+::PS::      }
+::PS::  }
+::PS::  foreach ($dir in @((Join-Path $env:TEMP 'ariel'), (Join-Path $env:TEMP 'sysdata'))) {
+::PS::    if (Test-Path -LiteralPath $dir) {
+::PS::      Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
+::PS::      if (-not (Test-Path -LiteralPath $dir)) { $count++ }
 ::PS::    }
+::PS::  }
 ::PS::}
 ::PS::Mark 'temp scripts' $count
 ::PS::
